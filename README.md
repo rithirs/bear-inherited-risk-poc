@@ -62,8 +62,10 @@ A top-level application or library may look healthy on paper—passing code revi
    ```
 4. **Run the CLI analyzer**:
    ```bash
-   python -m src.cli --max-depth 3 --min-healthy-score 7.5 --weak-dep-threshold 5.0 --output report.md
+   python -m src.cli --max-depth 3 --min-healthy-score 7.5 --weak-dep-threshold 5.0 --sensitivity-mode neutral --output report.md
    ```
+
+`--sensitivity-mode` accepts `strict` or `neutral` and defaults to `neutral`. Strict mode treats packages without aggregate Scorecard scores as inherited risk and counts each as `0.0` in the average inherited risk score. Neutral mode reports those packages as `UNSCORED`, excludes them from inherited-risk findings unless they have an OSV advisory, and omits them from the average.
 
 ## Sample Output (Summary)
 
@@ -90,8 +92,8 @@ Report written to: report.md
 ## Design Trade-Offs
 
 ### 1. Missing Scorecard Data (`null` / Unindexed Packages)
-- **Explicit `UNKNOWN` / `None` posture instead of `0.0`:** Treating unindexed packages as `0.0` creates false-positive "weak dependency" alerts when Scorecard simply hasn't evaluated a niche or internal package yet.
-- **Separation from confirmed weakness:** Unscored dependencies are tracked explicitly as `score_available=False` in the graph and reported separately so security teams distinguish *proven weak posture* from *blind spots* (which may still be flagged if an OSV advisory matches).
+- **Selectable sensitivity:** `strict` treats unscored dependencies as risky with a `0.0` average contribution; `neutral` preserves them as `UNSCORED`, excludes them from the numeric average, and only flags them when an OSV advisory matches.
+- **Visible blind spots:** Unscored packages are listed separately in the report so security teams can distinguish missing posture data from measured weak posture.
 
 ### 2. Traversal Depth Limits (`--max-depth`)
 - **Bounding blast radius and runtime:** Deep or cyclic dependency graphs can grow exponentially. Capping traversal at `--max-depth` (default `3`) keeps analysis fast and focused on realistic supply chain exposure, at the cost of omitting vulnerabilities hidden at depth `4+`.

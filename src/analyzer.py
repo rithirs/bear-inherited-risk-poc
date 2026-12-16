@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 
 SCORECARD_CHECKS: tuple[str, ...] = (
@@ -25,6 +25,11 @@ class AnalysisConfig:
     max_depth: int = 3
     min_healthy_score: float = 7.5
     weak_dep_threshold: float = 5.0
+    sensitivity_mode: Literal["strict", "neutral"] = "neutral"
+
+    def __post_init__(self) -> None:
+        if self.sensitivity_mode not in ("strict", "neutral"):
+            raise ValueError("sensitivity_mode must be 'strict' or 'neutral'")
 
 
 @dataclass(frozen=True)
@@ -127,6 +132,7 @@ class AnalysisResult:
     shared_weak_packages: list[SharedWeakPackage]
     unindexed_packages: list[str]
     total_projects: int
+    average_inherited_risk_score: float | None = None
 
 
 class SupplyChainAnalyzer:
@@ -246,7 +252,8 @@ class SupplyChainAnalyzer:
             and node.aggregate_score < self.config.weak_dep_threshold
         )
         has_vuln = len(osv_ids) > 0
-        return (weak_score or has_vuln), scorecard_missing, osv_ids
+        missing_is_risky = scorecard_missing and self.config.sensitivity_mode == "strict"
+        return (weak_score or missing_is_risky or has_vuln), scorecard_missing, osv_ids
 
     def compute_failing_checks_by_ecosystem(self) -> dict[str, list[tuple[str, int, int]]]:
         """Count Scorecard checks scoring < 5.0 grouped by ecosystem across indexed packages."""
@@ -354,6 +361,17 @@ class SupplyChainAnalyzer:
             )
         )
 
+        inherited_scores = [
+            finding.transitive_score
+            if finding.transitive_score is not None
+            else (0.0 if self.config.sensitivity_mode == "strict" else None)
+            for finding in inherited_findings
+        ]
+        scored_findings = [score for score in inherited_scores if score is not None]
+        average_inherited_risk_score = (
+            sum(scored_findings) / len(scored_findings) if scored_findings else None
+        )
+
         return AnalysisResult(
             config=self.config,
             failing_checks_by_ecosystem=failing_checks,
@@ -361,6 +379,7 @@ class SupplyChainAnalyzer:
             shared_weak_packages=shared_weak,
             unindexed_packages=sorted(unindexed_seen),
             total_projects=len(self.projects),
+            average_inherited_risk_score=average_inherited_risk_score,
         )
 
     def _walk_dependencies(
@@ -446,8 +465,15 @@ def render_markdown_report(result: AnalysisResult) -> str:
         f"- **Max Dependency Depth:** `{cfg.max_depth}`",
         f"- **Healthy Top-Level Scorecard Threshold:** `>= {cfg.min_healthy_score:.1f}`",
         f"- **Weak Dependency Scorecard Threshold:** `< {cfg.weak_dep_threshold:.1f}`",
+        f"- **Sensitivity Mode:** `{cfg.sensitivity_mode}`",
         f"- **Top-Level Projects Evaluated:** `{result.total_projects}`",
-        f"- **Unindexed Scorecard Packages (Explicitly `null`/Missing):** "
+        f"- **Average Inherited Risk Score:** "
+        f"`{result.average_inherited_risk_score:.1f}`"
+        if result.average_inherited_risk_score is not None
+        else "- **Average Inherited Risk Score:** N/A",
+        f"- **Average Calculation:** "
+        f"{'Unscored findings count as 0.0.' if cfg.sensitivity_mode == 'strict' else 'Unscored findings are excluded.'}",
+        f"- **UNSCORED Packages (Explicitly `null`/Missing):** "
         f"{', '.join(f'`{p}`' for p in result.unindexed_packages) if result.unindexed_packages else 'None'}",
         "",
         "---",
@@ -491,7 +517,11 @@ def render_markdown_report(result: AnalysisResult) -> str:
         lines.append("| --- | --- | --- | --- | --- | --- | --- |")
         for item in result.inherited_risk_findings:
             score_str = (
-                "MISSING (null)"
+                (
+                    "UNSCORED (strict mode treats as 0.0)"
+                    if cfg.sensitivity_mode == "strict"
+                    else "UNSCORED"
+                )
                 if item.scorecard_missing or item.transitive_score is None
                 else f"{item.transitive_score:.1f}"
             )
@@ -521,7 +551,11 @@ def render_markdown_report(result: AnalysisResult) -> str:
         lines.append("| --- | --- | --- | --- | --- | --- |")
         for pkg in result.shared_weak_packages:
             score_str = (
-                "MISSING (null)"
+                (
+                    "UNSCORED (strict mode treats as 0.0)"
+                    if cfg.sensitivity_mode == "strict"
+                    else "UNSCORED"
+                )
                 if pkg.scorecard_missing or pkg.aggregate_score is None
                 else f"{pkg.aggregate_score:.1f}"
             )

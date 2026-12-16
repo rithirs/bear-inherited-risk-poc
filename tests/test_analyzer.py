@@ -71,7 +71,12 @@ def test_missing_scorecard_not_treated_as_zero_score() -> None:
         projects=[top_project],
         scorecards={"pypi:healthy-app": {"ecosystem": "PyPI", "aggregate_score": 8.5, "checks": {}}},
         vulnerabilities=[],
-        config=AnalysisConfig(max_depth=3, min_healthy_score=7.5, weak_dep_threshold=5.0),
+        config=AnalysisConfig(
+            max_depth=3,
+            min_healthy_score=7.5,
+            weak_dep_threshold=5.0,
+            sensitivity_mode="neutral",
+        ),
     )
     assert not unindexed_dep.is_weak_by_score(weak_threshold=5.0)
 
@@ -79,6 +84,68 @@ def test_missing_scorecard_not_treated_as_zero_score() -> None:
     # Without OSV vulnerabilities or a score < 5.0, an unindexed package must not be flagged as weak
     assert result.inherited_risk_findings == []
     assert "pypi:unindexed-c-parser" in result.unindexed_packages
+    assert result.average_inherited_risk_score is None
+
+
+def test_sensitivity_modes_handle_unscored_dependencies_without_skewing_average() -> None:
+    unscored_dep = PackageNode(
+        package_id="pypi:unscored-dep",
+        name="unscored-dep",
+        ecosystem="PyPI",
+        version="1.0.0",
+        scorecard_present=False,
+    )
+    weak_dep = PackageNode(
+        package_id="pypi:weak-dep",
+        name="weak-dep",
+        ecosystem="PyPI",
+        version="1.0.0",
+        scorecard_present=True,
+        aggregate_score=4.0,
+    )
+    top_project = PackageNode(
+        package_id="pypi:healthy-app",
+        name="healthy-app",
+        ecosystem="PyPI",
+        version="1.0.0",
+        scorecard_present=True,
+        aggregate_score=8.5,
+        dependencies=[unscored_dep, weak_dep],
+    )
+    scorecards = {
+        "pypi:healthy-app": {"ecosystem": "PyPI", "aggregate_score": 8.5, "checks": {}},
+        "pypi:weak-dep": {"ecosystem": "PyPI", "aggregate_score": 4.0, "checks": {}},
+    }
+
+    neutral = SupplyChainAnalyzer(
+        projects=[top_project],
+        scorecards=scorecards,
+        vulnerabilities=[],
+        config=AnalysisConfig(sensitivity_mode="neutral"),
+    ).analyze()
+    strict = SupplyChainAnalyzer(
+        projects=[top_project],
+        scorecards=scorecards,
+        vulnerabilities=[],
+        config=AnalysisConfig(sensitivity_mode="strict"),
+    ).analyze()
+
+    assert [finding.transitive_id for finding in neutral.inherited_risk_findings] == [
+        "pypi:weak-dep"
+    ]
+    assert neutral.average_inherited_risk_score == 4.0
+    assert "pypi:unscored-dep" in neutral.unindexed_packages
+
+    strict_findings = {finding.transitive_id for finding in strict.inherited_risk_findings}
+    assert strict_findings == {"pypi:unscored-dep", "pypi:weak-dep"}
+    assert strict.average_inherited_risk_score == 2.0
+
+    neutral_report = render_markdown_report(neutral)
+    strict_report = render_markdown_report(strict)
+    assert "UNSCORED" in neutral_report
+    assert "UNSCORED (strict mode treats as 0.0)" in strict_report
+    assert "- **Average Inherited Risk Score:** `4.0`" in neutral_report
+    assert "- **Average Inherited Risk Score:** `2.0`" in strict_report
 
 
 def test_depth_cutoff_excludes_deeper_nodes() -> None:

@@ -39,6 +39,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Scorecard threshold below which a transitive dependency or check is considered weak (default: 5.0).",
     )
     parser.add_argument(
+        "--sensitivity-mode",
+        choices=("strict", "neutral"),
+        default="neutral",
+        help=(
+            "How missing Scorecard data affects inherited risk: strict flags unscored "
+            "dependencies; neutral marks them unscored without affecting the average (default: neutral)."
+        ),
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=Path("report.md"),
@@ -72,7 +81,9 @@ def format_terminal_summary(result: AnalysisResult, output_path: Path) -> str:
         "BEAR Inherited Risk POC — Analysis Summary",
         "========================================",
         f"Max depth: {cfg.max_depth} | Healthy top-level: >= {cfg.min_healthy_score:.1f} | "
-        f"Weak dep: < {cfg.weak_dep_threshold:.1f}",
+        f"Weak dep: < {cfg.weak_dep_threshold:.1f} | Sensitivity: {cfg.sensitivity_mode}",
+        "Average inherited risk score: "
+        f"{f'{result.average_inherited_risk_score:.1f}' if result.average_inherited_risk_score is not None else 'N/A'}",
         "",
         "(a) Common Failing Scorecard Checks by Ecosystem",
     ]
@@ -90,7 +101,11 @@ def format_terminal_summary(result: AnalysisResult, output_path: Path) -> str:
     else:
         for f in result.inherited_risk_findings:
             score_label = (
-                "MISSING"
+                (
+                    "UNSCORED (strict)"
+                    if cfg.sensitivity_mode == "strict"
+                    else "UNSCORED"
+                )
                 if f.scorecard_missing or f.transitive_score is None
                 else f"{f.transitive_score:.1f}"
             )
@@ -106,7 +121,11 @@ def format_terminal_summary(result: AnalysisResult, output_path: Path) -> str:
     else:
         for pkg in result.shared_weak_packages:
             score_label = (
-                "MISSING"
+                (
+                    "UNSCORED (strict)"
+                    if cfg.sensitivity_mode == "strict"
+                    else "UNSCORED"
+                )
                 if pkg.scorecard_missing or pkg.aggregate_score is None
                 else f"{pkg.aggregate_score:.1f}"
             )
@@ -131,6 +150,7 @@ def main(argv: list[str] | None = None) -> int:
         max_depth=args.max_depth,
         min_healthy_score=args.min_healthy_score,
         weak_dep_threshold=args.weak_dep_threshold,
+        sensitivity_mode=args.sensitivity_mode,
     )
     analyzer = SupplyChainAnalyzer.from_json_files(
         sbom_path=args.sbom,
