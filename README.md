@@ -62,7 +62,7 @@ A top-level application or library may look healthy on paper—passing code revi
    ```
 4. **Run the CLI analyzer**:
    ```bash
-   python -m src.cli --max-depth 3 --min-healthy-score 7.5 --weak-dep-threshold 5.0 --sensitivity-mode neutral --output report.md
+   python3 -m src.cli --max-depth 3 --min-healthy-score 7.5 --weak-dep-threshold 5.0 --sensitivity-mode neutral --output report.md
    ```
 
 `--sensitivity-mode` accepts `strict` or `neutral` and defaults to `neutral`. Strict mode treats packages without aggregate Scorecard scores as inherited risk and counts each as `0.0` in the average inherited risk score. Neutral mode reports those packages as `UNSCORED`, excludes them from inherited-risk findings unless they have an OSV advisory, and omits them from the average.
