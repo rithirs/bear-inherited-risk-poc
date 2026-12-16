@@ -1,0 +1,150 @@
+"""Unit tests for SupplyChainAnalyzer and report generation."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from src.analyzer import (
+    AnalysisConfig,
+    PackageNode,
+    SupplyChainAnalyzer,
+    VulnerabilityRecord,
+    render_markdown_report,
+)
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+def test_transitive_risk_propagation_and_osv_detection() -> None:
+    analyzer = SupplyChainAnalyzer.from_json_files(
+        sbom_path=DATA_DIR / "sample_sboms.json",
+        scorecard_path=DATA_DIR / "sample_scorecards.json",
+        osv_path=DATA_DIR / "sample_osv.json",
+        config=AnalysisConfig(max_depth=3, min_healthy_score=7.5, weak_dep_threshold=5.0),
+    )
+    result = analyzer.analyze()
+
+    # pypi:fastapi-gateway (8.6) inherits weak + OSV-affected pypi:legacy-yaml-shim (3.1) at depth 2
+    fastapi_findings = [
+        f for f in result.inherited_risk_findings if f.top_level_id == "pypi:fastapi-gateway"
+    ]
+    assert any(
+        f.transitive_id == "pypi:legacy-yaml-shim"
+        and f.depth == 2
+        and "PYSEC-2024-9901" in f.osv_ids
+        for f in fastapi_findings
+    )
+
+    # npm:checkout-orchestrator (8.1) inherits weak + OSV-affected npm:leftpad-utils-ext (2.4) at depth 1
+    checkout_findings = [
+        f for f in result.inherited_risk_findings if f.top_level_id == "npm:checkout-orchestrator"
+    ]
+    assert any(
+        f.transitive_id == "npm:leftpad-utils-ext"
+        and f.depth == 1
+        and "GHSA-9988-7766-1111" in f.osv_ids
+        for f in checkout_findings
+    )
+
+
+def test_missing_scorecard_not_treated_as_zero_score() -> None:
+    unindexed_dep = PackageNode(
+        package_id="pypi:unindexed-c-parser",
+        name="unindexed-c-parser",
+        ecosystem="PyPI",
+        version="0.3.1",
+        scorecard_present=False,
+        aggregate_score=None,
+        dependencies=[],
+    )
+    top_project = PackageNode(
+        package_id="pypi:healthy-app",
+        name="healthy-app",
+        ecosystem="PyPI",
+        version="1.0.0",
+        scorecard_present=True,
+        aggregate_score=8.5,
+        dependencies=[unindexed_dep],
+    )
+
+    analyzer = SupplyChainAnalyzer(
+        projects=[top_project],
+        scorecards={"pypi:healthy-app": {"ecosystem": "PyPI", "aggregate_score": 8.5, "checks": {}}},
+        vulnerabilities=[],
+        config=AnalysisConfig(max_depth=3, min_healthy_score=7.5, weak_dep_threshold=5.0),
+    )
+    assert not unindexed_dep.is_weak_by_score(weak_threshold=5.0)
+
+    result = analyzer.analyze()
+    # Without OSV vulnerabilities or a score < 5.0, an unindexed package must not be flagged as weak
+    assert result.inherited_risk_findings == []
+    assert "pypi:unindexed-c-parser" in result.unindexed_packages
+
+
+def test_depth_cutoff_excludes_deeper_nodes() -> None:
+    # In sample_sboms.json, pypi:depth4-stale-util (score 1.5, PYSEC-2023-4410) sits at depth 3
+    # under pypi:batch-etl-worker (score 6.4). Test a dedicated depth-4 chain with a healthy top node.
+    depth4_vuln_pkg = PackageNode(
+        package_id="pypi:very-deep-vuln",
+        name="very-deep-vuln",
+        ecosystem="PyPI",
+        version="0.1.0",
+        scorecard_present=True,
+        aggregate_score=1.0,
+        dependencies=[],
+    )
+    d3 = PackageNode("pypi:d3", "d3", "PyPI", "1.0", True, 8.0, dependencies=[depth4_vuln_pkg])
+    d2 = PackageNode("pypi:d2", "d2", "PyPI", "1.0", True, 8.0, dependencies=[d3])
+    d1 = PackageNode("pypi:d1", "d1", "PyPI", "1.0", True, 8.0, dependencies=[d2])
+    root = PackageNode("pypi:root", "root", "PyPI", "1.0", True, 9.0, dependencies=[d1])
+
+    vulns = [
+        VulnerabilityRecord(
+            vuln_id="PYSEC-2025-0001",
+            package_id="pypi:very-deep-vuln",
+            ecosystem="PyPI",
+            affected_versions=frozenset({"0.1.0"}),
+            severity="CRITICAL",
+            summary="Deep vuln",
+        )
+    ]
+
+    analyzer_depth3 = SupplyChainAnalyzer(
+        projects=[root],
+        scorecards={},
+        vulnerabilities=vulns,
+        config=AnalysisConfig(max_depth=3, min_healthy_score=7.5, weak_dep_threshold=5.0),
+    )
+    assert analyzer_depth3.analyze().inherited_risk_findings == []
+
+    analyzer_depth4 = SupplyChainAnalyzer(
+        projects=[root],
+        scorecards={},
+        vulnerabilities=vulns,
+        config=AnalysisConfig(max_depth=4, min_healthy_score=7.5, weak_dep_threshold=5.0),
+    )
+    findings_d4 = analyzer_depth4.analyze().inherited_risk_findings
+    assert len(findings_d4) == 1
+    assert findings_d4[0].transitive_id == "pypi:very-deep-vuln"
+    assert findings_d4[0].depth == 4
+
+
+def test_shared_weak_package_ranking_and_report_rendering() -> None:
+    analyzer = SupplyChainAnalyzer.from_json_files(
+        sbom_path=DATA_DIR / "sample_sboms.json",
+        scorecard_path=DATA_DIR / "sample_scorecards.json",
+        osv_path=DATA_DIR / "sample_osv.json",
+        config=AnalysisConfig(max_depth=3, min_healthy_score=7.5, weak_dep_threshold=5.0),
+    )
+    result = analyzer.analyze()
+
+    assert len(result.shared_weak_packages) == 2
+    shared_ids = {pkg.package_id for pkg in result.shared_weak_packages}
+    assert shared_ids == {"pypi:legacy-yaml-shim", "npm:leftpad-utils-ext"}
+    for pkg in result.shared_weak_packages:
+        assert pkg.project_count == 2
+
+    markdown = render_markdown_report(result)
+    assert "## (a) Common Failing Scorecard Checks by Ecosystem" in markdown
+    assert "## (b) Well-Scored Projects Inheriting Transitive Risk" in markdown
+    assert "## (c) Shared Weak Packages Across Multiple Projects" in markdown
