@@ -1,5 +1,7 @@
 # `bear-inherited-risk-poc`
 
+[![Terminal Demo](assets/demo.gif)](https://asciinema.org/a/mdo5kbQ8yMO9Ghrr)
+
 A self-contained Python 3.11+ proof-of-concept (POC) demonstrating how **inherited supply chain risk** propagates across multi-ecosystem dependency trees (`PyPI` and `npm`), inspired by:
 
 - **BEAR** (evaluating supply chain risk posture across open-source ecosystems)
