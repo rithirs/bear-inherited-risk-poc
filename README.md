@@ -100,3 +100,6 @@ Report written to: report.md
 ### 2. Traversal Depth Limits (`--max-depth`)
 - **Bounding blast radius and runtime:** Deep or cyclic dependency graphs can grow exponentially. Capping traversal at `--max-depth` (default `3`) keeps analysis fast and focused on realistic supply chain exposure, at the cost of omitting vulnerabilities hidden at depth `4+`.
 - **Cycle protection:** Visited nodes along the active ancestry path are tracked so circular references never cause infinite recursion.
+
+---
+Disclosure: Partly vibe-coded using Gemini.
