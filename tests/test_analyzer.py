@@ -196,6 +196,120 @@ def test_depth_cutoff_excludes_deeper_nodes() -> None:
     assert findings_d4[0].depth == 4
 
 
+def test_dependency_cycle_is_skipped_during_traversal() -> None:
+    first = PackageNode("pypi:first", "first", "PyPI", "1.0", True, 4.0)
+    second = PackageNode("pypi:second", "second", "PyPI", "1.0", True, 3.0)
+    root = PackageNode(
+        "pypi:root",
+        "root",
+        "PyPI",
+        "1.0",
+        True,
+        9.0,
+        dependencies=[first],
+    )
+    first.dependencies.append(second)
+    second.dependencies.append(first)
+
+    result = SupplyChainAnalyzer(
+        projects=[root],
+        scorecards={},
+        vulnerabilities=[],
+        config=AnalysisConfig(max_depth=3),
+    ).analyze()
+
+    assert [
+        (finding.transitive_id, finding.depth, finding.path)
+        for finding in result.inherited_risk_findings
+    ] == [
+        ("pypi:first", 1, ("pypi:root", "pypi:first")),
+        ("pypi:second", 2, ("pypi:root", "pypi:first", "pypi:second")),
+    ]
+
+
+def test_max_depth_one_and_three_include_expected_dependency_levels() -> None:
+    depth3 = PackageNode("pypi:depth3", "depth3", "PyPI", "1.0", True, 3.0)
+    depth2 = PackageNode(
+        "pypi:depth2",
+        "depth2",
+        "PyPI",
+        "1.0",
+        True,
+        4.0,
+        dependencies=[depth3],
+    )
+    depth1 = PackageNode(
+        "pypi:depth1",
+        "depth1",
+        "PyPI",
+        "1.0",
+        True,
+        4.5,
+        dependencies=[depth2],
+    )
+    root = PackageNode(
+        "pypi:root",
+        "root",
+        "PyPI",
+        "1.0",
+        True,
+        9.0,
+        dependencies=[depth1],
+    )
+
+    def analyze_at_depth(max_depth: int) -> list[tuple[str, int]]:
+        return [
+            (finding.transitive_id, finding.depth)
+            for finding in SupplyChainAnalyzer(
+                projects=[root],
+                scorecards={},
+                vulnerabilities=[],
+                config=AnalysisConfig(max_depth=max_depth),
+            ).analyze().inherited_risk_findings
+        ]
+
+    assert analyze_at_depth(1) == [("pypi:depth1", 1)]
+    assert analyze_at_depth(3) == [
+        ("pypi:depth1", 1),
+        ("pypi:depth2", 2),
+        ("pypi:depth3", 3),
+    ]
+
+
+def test_shared_weak_package_ranking_breaks_ties_by_package_id() -> None:
+    shared_packages = [
+        PackageNode("pypi:zeta", "zeta", "PyPI", "1.0", True, 4.0),
+        PackageNode("pypi:beta", "beta", "PyPI", "1.0", True, 4.0),
+        PackageNode("pypi:alpha", "alpha", "PyPI", "1.0", True, 4.0),
+    ]
+    projects = [
+        PackageNode(
+            f"pypi:root-{name}",
+            f"root-{name}",
+            "PyPI",
+            "1.0",
+            True,
+            9.0,
+            dependencies=shared_packages,
+        )
+        for name in ("one", "two")
+    ]
+
+    result = SupplyChainAnalyzer(
+        projects=projects,
+        scorecards={},
+        vulnerabilities=[],
+        config=AnalysisConfig(max_depth=1),
+    ).analyze()
+
+    assert [package.package_id for package in result.shared_weak_packages] == [
+        "pypi:alpha",
+        "pypi:beta",
+        "pypi:zeta",
+    ]
+    assert all(package.project_count == 2 for package in result.shared_weak_packages)
+
+
 def test_shared_weak_package_ranking_and_report_rendering() -> None:
     analyzer = SupplyChainAnalyzer.from_json_files(
         sbom_path=DATA_DIR / "sample_sboms.json",
