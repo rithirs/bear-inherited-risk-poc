@@ -5,10 +5,10 @@
 - **Max Dependency Depth:** `3`
 - **Healthy Top-Level Scorecard Threshold:** `>= 7.5`
 - **Weak Dependency Scorecard Threshold:** `< 5.0`
-- **Sensitivity Mode:** `neutral`
+- **Sensitivity Mode:** `strict`
 - **Top-Level Projects Evaluated:** `5`
-- **Average Inherited Risk Score:** `2.8`
-- **Average Calculation:** Unscored findings are excluded.
+- **Average Inherited Risk Score:** `1.4`
+- **Average Calculation:** Unscored findings count as 0.0.
 - **UNSCORED Packages (Explicitly `null`/Missing):** `npm:internal-auth-bridge`, `npm:string-trim-legacy`, `pypi:unindexed-c-parser`
 
 ---
@@ -42,7 +42,9 @@
 | Top-Level Project | Top Score | Transitive Dependency | Depth | Transitive Score | OSV Advisories | Dependency Path |
 | --- | --- | --- | --- | --- | --- | --- |
 | `pypi:fastapi-gateway` | 8.6 | `pypi:legacy-yaml-shim` (`1.0.4`) | 2 | 3.1 | PYSEC-2024-9901 | `pypi:fastapi-gateway -> pypi:starlette-ext -> pypi:legacy-yaml-shim` |
+| `pypi:fastapi-gateway` | 8.6 | `pypi:unindexed-c-parser` (`0.3.1`) | 3 | UNSCORED (strict mode treats as 0.0) | None | `pypi:fastapi-gateway -> pypi:starlette-ext -> pypi:legacy-yaml-shim -> pypi:unindexed-c-parser` |
 | `npm:checkout-orchestrator` | 8.1 | `npm:leftpad-utils-ext` (`1.1.2`) | 1 | 2.4 | GHSA-9988-7766-1111 | `npm:checkout-orchestrator -> npm:leftpad-utils-ext` |
+| `npm:checkout-orchestrator` | 8.1 | `npm:string-trim-legacy` (`0.4.0`) | 2 | UNSCORED (strict mode treats as 0.0) | None | `npm:checkout-orchestrator -> npm:leftpad-utils-ext -> npm:string-trim-legacy` |
 
 ---
 
