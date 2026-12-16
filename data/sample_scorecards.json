@@ -1,0 +1,161 @@
+{
+  "packages": {
+    "pypi:fastapi-gateway": {
+      "ecosystem": "PyPI",
+      "aggregate_score": 8.6,
+      "checks": {
+        "Maintained": 9.0,
+        "Code-Review": 8.0,
+        "Vulnerabilities": 9.0,
+        "Pinned-Dependencies": 8.0,
+        "Token-Permissions": 9.0
+      }
+    },
+    "pypi:starlette-ext": {
+      "ecosystem": "PyPI",
+      "aggregate_score": 8.2,
+      "checks": {
+        "Maintained": 8.5,
+        "Code-Review": 8.0,
+        "Vulnerabilities": 8.5,
+        "Pinned-Dependencies": 7.5,
+        "Token-Permissions": 8.5
+      }
+    },
+    "pypi:httpx-pool": {
+      "ecosystem": "PyPI",
+      "aggregate_score": 7.9,
+      "checks": {
+        "Maintained": 8.0,
+        "Code-Review": 7.5,
+        "Vulnerabilities": 9.0,
+        "Pinned-Dependencies": 4.0,
+        "Token-Permissions": 4.5
+      }
+    },
+    "pypi:legacy-yaml-shim": {
+      "ecosystem": "PyPI",
+      "aggregate_score": 3.1,
+      "checks": {
+        "Maintained": 2.0,
+        "Code-Review": 1.0,
+        "Vulnerabilities": 2.0,
+        "Pinned-Dependencies": 3.0,
+        "Token-Permissions": 4.0
+      }
+    },
+    "pypi:unindexed-c-parser": null,
+    "pypi:batch-etl-worker": {
+      "ecosystem": "PyPI",
+      "aggregate_score": 6.4,
+      "checks": {
+        "Maintained": 7.0,
+        "Code-Review": 4.0,
+        "Vulnerabilities": 8.0,
+        "Pinned-Dependencies": 3.5,
+        "Token-Permissions": 4.0
+      }
+    },
+    "pypi:csv-fast-reader": {
+      "ecosystem": "PyPI",
+      "aggregate_score": 7.8,
+      "checks": {
+        "Maintained": 8.0,
+        "Code-Review": 8.0,
+        "Vulnerabilities": 8.0,
+        "Pinned-Dependencies": 3.0,
+        "Token-Permissions": 8.0
+      }
+    },
+    "pypi:deep-csv-helper": {
+      "ecosystem": "PyPI",
+      "aggregate_score": 7.6,
+      "checks": {
+        "Maintained": 8.0,
+        "Code-Review": 7.0,
+        "Vulnerabilities": 8.5,
+        "Pinned-Dependencies": 2.5,
+        "Token-Permissions": 8.0
+      }
+    },
+    "pypi:depth4-stale-util": {
+      "ecosystem": "PyPI",
+      "aggregate_score": 1.5,
+      "checks": {
+        "Maintained": 1.0,
+        "Code-Review": 0.0,
+        "Vulnerabilities": 1.0,
+        "Pinned-Dependencies": 2.0,
+        "Token-Permissions": 2.0
+      }
+    },
+    "npm:checkout-orchestrator": {
+      "ecosystem": "npm",
+      "aggregate_score": 8.1,
+      "checks": {
+        "Maintained": 8.5,
+        "Code-Review": 8.0,
+        "Vulnerabilities": 8.5,
+        "Pinned-Dependencies": 7.5,
+        "Token-Permissions": 4.0
+      }
+    },
+    "npm:leftpad-utils-ext": {
+      "ecosystem": "npm",
+      "aggregate_score": 2.4,
+      "checks": {
+        "Maintained": 1.5,
+        "Code-Review": 2.0,
+        "Vulnerabilities": 1.0,
+        "Pinned-Dependencies": 2.0,
+        "Token-Permissions": 3.0
+      }
+    },
+    "npm:string-trim-legacy": null,
+    "npm:zod-schema-wrap": {
+      "ecosystem": "npm",
+      "aggregate_score": 8.4,
+      "checks": {
+        "Maintained": 9.0,
+        "Code-Review": 8.5,
+        "Vulnerabilities": 9.0,
+        "Pinned-Dependencies": 4.0,
+        "Token-Permissions": 4.5
+      }
+    },
+    "npm:partner-webhook-relay": {
+      "ecosystem": "npm",
+      "aggregate_score": 5.8,
+      "checks": {
+        "Maintained": 4.0,
+        "Code-Review": 6.0,
+        "Vulnerabilities": 7.5,
+        "Pinned-Dependencies": 3.5,
+        "Token-Permissions": 3.0
+      }
+    },
+    "npm:internal-auth-bridge": null,
+    "npm:legacy-admin-portal": {
+      "ecosystem": "npm",
+      "aggregate_score": 4.2,
+      "checks": {
+        "Maintained": 2.0,
+        "Code-Review": 3.0,
+        "Vulnerabilities": 5.0,
+        "Pinned-Dependencies": 4.0,
+        "Token-Permissions": 3.5
+      }
+    },
+    "npm:moment-compat-shim": {
+      "ecosystem": "npm",
+      "aggregate_score": 3.8,
+      "checks": {
+        "Maintained": 1.0,
+        "Code-Review": 4.0,
+        "Vulnerabilities": 4.5,
+        "Pinned-Dependencies": 3.0,
+        "Token-Permissions": 4.0
+      }
+    }
+  }
+}

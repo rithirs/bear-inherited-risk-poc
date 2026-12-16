@@ -1,0 +1,147 @@
+{
+  "projects": [
+    {
+      "id": "pypi:fastapi-gateway",
+      "name": "fastapi-gateway",
+      "ecosystem": "PyPI",
+      "version": "1.4.2",
+      "dependencies": [
+        {
+          "id": "pypi:starlette-ext",
+          "name": "starlette-ext",
+          "ecosystem": "PyPI",
+          "version": "0.28.0",
+          "dependencies": [
+            {
+              "id": "pypi:legacy-yaml-shim",
+              "name": "legacy-yaml-shim",
+              "ecosystem": "PyPI",
+              "version": "1.0.4",
+              "dependencies": [
+                {
+                  "id": "pypi:unindexed-c-parser",
+                  "name": "unindexed-c-parser",
+                  "ecosystem": "PyPI",
+                  "version": "0.3.1",
+                  "dependencies": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pypi:httpx-pool",
+          "name": "httpx-pool",
+          "ecosystem": "PyPI",
+          "version": "2.1.0",
+          "dependencies": []
+        }
+      ]
+    },
+    {
+      "id": "pypi:batch-etl-worker",
+      "name": "batch-etl-worker",
+      "ecosystem": "PyPI",
+      "version": "0.9.0",
+      "dependencies": [
+        {
+          "id": "pypi:legacy-yaml-shim",
+          "name": "legacy-yaml-shim",
+          "ecosystem": "PyPI",
+          "version": "1.0.4",
+          "dependencies": []
+        },
+        {
+          "id": "pypi:csv-fast-reader",
+          "name": "csv-fast-reader",
+          "ecosystem": "PyPI",
+          "version": "1.2.0",
+          "dependencies": [
+            {
+              "id": "pypi:deep-csv-helper",
+              "name": "deep-csv-helper",
+              "ecosystem": "PyPI",
+              "version": "0.1.0",
+              "dependencies": [
+                {
+                  "id": "pypi:depth4-stale-util",
+                  "name": "depth4-stale-util",
+                  "ecosystem": "PyPI",
+                  "version": "0.0.2",
+                  "dependencies": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "npm:checkout-orchestrator",
+      "name": "checkout-orchestrator",
+      "ecosystem": "npm",
+      "version": "3.2.1",
+      "dependencies": [
+        {
+          "id": "npm:leftpad-utils-ext",
+          "name": "leftpad-utils-ext",
+          "ecosystem": "npm",
+          "version": "1.1.2",
+          "dependencies": [
+            {
+              "id": "npm:string-trim-legacy",
+              "name": "string-trim-legacy",
+              "ecosystem": "npm",
+              "version": "0.4.0",
+              "dependencies": []
+            }
+          ]
+        },
+        {
+          "id": "npm:zod-schema-wrap",
+          "name": "zod-schema-wrap",
+          "ecosystem": "npm",
+          "version": "1.8.0",
+          "dependencies": []
+        }
+      ]
+    },
+    {
+      "id": "npm:partner-webhook-relay",
+      "name": "partner-webhook-relay",
+      "ecosystem": "npm",
+      "version": "2.0.5",
+      "dependencies": [
+        {
+          "id": "npm:leftpad-utils-ext",
+          "name": "leftpad-utils-ext",
+          "ecosystem": "npm",
+          "version": "1.1.2",
+          "dependencies": []
+        },
+        {
+          "id": "npm:internal-auth-bridge",
+          "name": "internal-auth-bridge",
+          "ecosystem": "npm",
+          "version": "0.5.0",
+          "dependencies": []
+        }
+      ]
+    },
+    {
+      "id": "npm:legacy-admin-portal",
+      "name": "legacy-admin-portal",
+      "ecosystem": "npm",
+      "version": "1.0.9",
+      "dependencies": [
+        {
+          "id": "npm:moment-compat-shim",
+          "name": "moment-compat-shim",
+          "ecosystem": "npm",
+          "version": "2.29.4",
+          "dependencies": []
+        }
+      ]
+    }
+  ]
+}

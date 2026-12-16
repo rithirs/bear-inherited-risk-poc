@@ -1,0 +1,28 @@
+{
+  "vulnerabilities": [
+    {
+      "id": "PYSEC-2024-9901",
+      "package_id": "pypi:legacy-yaml-shim",
+      "ecosystem": "PyPI",
+      "affected_versions": ["1.0.0", "1.0.4"],
+      "severity": "HIGH",
+      "summary": "Unsafe YAML tag deserialization in legacy-yaml-shim"
+    },
+    {
+      "id": "PYSEC-2023-4410",
+      "package_id": "pypi:depth4-stale-util",
+      "ecosystem": "PyPI",
+      "affected_versions": ["0.0.1", "0.0.2"],
+      "severity": "CRITICAL",
+      "summary": "Path traversal in depth4-stale-util"
+    },
+    {
+      "id": "GHSA-9988-7766-1111",
+      "package_id": "npm:leftpad-utils-ext",
+      "ecosystem": "npm",
+      "affected_versions": ["1.0.0", "1.1.2"],
+      "severity": "HIGH",
+      "summary": "Regular expression denial of service in leftpad-utils-ext"
+    }
+  ]
+}
